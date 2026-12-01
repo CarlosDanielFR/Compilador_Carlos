@@ -1,0 +1,135 @@
+<main class="container">
+  <header class="header">
+    <h1>Compilador de Expresiones</h1>
+    <p>Análisis Léxico, Sintáctico, Cuádruplos, Ensamblador y Código de Máquina</p>
+  </header>
+
+  <!-- Panel de entrada de expresión -->
+  <section class="card">
+    <h2>1. Expresión a compilar</h2>
+    <div class="compile-bar">
+      <input
+        type="text"
+        [(ngModel)]="code"
+        placeholder="Ej. x = (m + n) * 2"
+        (keyup.enter)="onCompile()"
+      />
+      <button class="btn-primary" (click)="onCompile()" [disabled]="loading()">
+        {{ loading() ? 'Compilando...' : 'Compilar' }}
+      </button>
+      <button class="btn-secondary" (click)="loadDictionary()">
+        Reiniciar Diccionario
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="alert-error">
+        <strong>Error:</strong> {{ error() }}
+      </div>
+    }
+  </section>
+
+  <!-- Panel del Diccionario de Símbolos -->
+  @if (dictionary(); as dict) {
+    <section class="card">
+      <h2>2. Diccionario de Símbolos</h2>
+      <div class="symbol-form">
+        <input
+          type="text"
+          [(ngModel)]="newSymbolName"
+          placeholder="Letra o variable (ej. k)"
+        />
+        <select [(ngModel)]="newSymbolType">
+          <option value="int">int</option>
+          <option value="float">float</option>
+          <option value="hex">hex</option>
+          <option value="bool">bool</option>
+        </select>
+        <input
+          type="text"
+          [(ngModel)]="newSymbolAddress"
+          placeholder="Dirección (ej. 0x18)"
+        />
+        <button class="btn-secondary" (click)="addSymbol()">+ Agregar Símbolo</button>
+      </div>
+
+      <div class="symbols-grid">
+        @for (item of dict.symbols | keyvalue; track item.key) {
+          <div class="symbol-chip">
+            <span class="sym-name">{{ item.key }}</span>
+            <span class="sym-meta">
+              {{ $any(item.value).type || 'int' }} · {{ $any(item.value).address || item.value }}
+            </span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Resultados de la compilación -->
+  @if (result(); as res) {
+    <section class="results-grid">
+      <!-- Tokens -->
+      <div class="card">
+        <h3>Tokens</h3>
+        <div class="token-list">
+          @for (tok of res.tokens; track $index) {
+            <span class="token-badge">
+              <small>{{ tok.type }}</small>
+              <strong>{{ tok.value }}</strong>
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Árbol Sintáctico (AST) -->
+      <div class="card">
+        <h3>Árbol Sintáctico (AST)</h3>
+        <app-ast-tree [tree]="res.tree" />
+      </div>
+
+      <!-- Cuádruplos -->
+      <div class="card">
+        <h3>Cuádruplos</h3>
+        <table>
+          <thead>
+          <tr>
+            <th>#</th>
+            <th>Op</th>
+            <th>Arg1</th>
+            <th>Arg2</th>
+            <th>Resultado</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (q of res.quadruples; track $index) {
+              <tr>
+                <td>{{ $index + 1 }}</td>
+                <td><code>{{ q.op }}</code></td>
+                <td>{{ q.arg1 }}</td>
+                <td>{{ q.arg2 }}</td>
+                <td><strong>{{ q.result }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Ensamblador -->
+      <div class="card">
+        <h3>Código Ensamblador</h3>
+        <pre class="code-box">@for (line of res.assembly; track $index) {
+          {{ line }}
+        }</pre>
+      </div>
+
+      <!-- Código de Máquina -->
+      <div class="card">
+        <h3>Código de Máquina</h3>
+        <pre class="code-box machine">@for (line of res.machine; track $index) {
+          {{ line }}
+        }</pre>
+      </div>
+    </section>
+  }
+</main>
